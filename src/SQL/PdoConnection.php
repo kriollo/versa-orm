@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace VersaORM\SQL;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PDO;
 use PDOException;
 use Throwable;
@@ -135,11 +137,15 @@ class PdoConnection
      */
     private function poolKey(string $driver, string $dsn): string
     {
-        return $driver
-        . '|'
-        . $dsn
-        . '|'
-        . hash('sha256', ($this->config['username'] ?? '') . "\0" . ($this->config['password'] ?? ''));
+        return (
+            $driver
+            . '|'
+            . $dsn
+            . '|'
+            . (string) ($this->config['session_timezone'] ?? '')
+            . '|'
+            . hash('sha256', ($this->config['username'] ?? '') . "\0" . ($this->config['password'] ?? ''))
+        );
     }
 
     public static function clearPool(): void
@@ -281,6 +287,8 @@ class PdoConnection
                     }
                 }
 
+                self::applySessionTimezone($this->pdo, $driver, (string) ($this->config['session_timezone'] ?? ''));
+
                 if ($poolKey !== '') {
                     // Limpiar pool si está lleno
                     self::prunePool();
@@ -302,6 +310,30 @@ class PdoConnection
         }
 
         return $this->pdo;
+    }
+
+    /**
+     * `session_timezone` (p. ej. 'America/Santiago'): la zona de la sesión de BD, para que NOW() y
+     * similares coincidan con PHP. Se fija al abrir la conexión, así que quien no consulta la BD no
+     * se conecta. MySQL/MariaDB reciben el desfase actual (+HH:MM): los nombres de zona exigen las
+     * tablas de zonas horarias cargadas en el servidor.
+     */
+    private static function applySessionTimezone(PDO $pdo, string $driver, string $timezone): void
+    {
+        if ($timezone === '') {
+            return;
+        }
+
+        $sql = match ($driver) {
+            'mysql', 'mariadb' => 'SET time_zone = '
+                . $pdo->quote((new DateTimeImmutable('now', new DateTimeZone($timezone)))->format('P')),
+            'pgsql', 'postgres', 'postgresql' => 'SET TIME ZONE ' . $pdo->quote($timezone),
+            default => null,
+        };
+
+        if ($sql !== null) {
+            $pdo->exec($sql);
+        }
     }
 
     /**
