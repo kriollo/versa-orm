@@ -45,7 +45,10 @@ class CursorLockTest extends BaseTestCase
         $orm->table('items')->where('id', '>', 0)->{$metodo}();
 
         // Otra conexión escribe (otro proceso, o la base de pruebas) y después escribe la del ORM
-        $otra = new PDO('sqlite:' . $this->file, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 0]);
+        $otra = new PDO('sqlite:' . $this->file, options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_TIMEOUT => 0,
+        ]);
         $otra->exec("INSERT INTO items (nombre) VALUES ('c')");
         $orm->exec("UPDATE items SET nombre = 'z' WHERE id = 1");
 

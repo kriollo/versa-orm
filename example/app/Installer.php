@@ -33,7 +33,9 @@ final class Installer
     ];
 
     /** @param array<string, mixed> $dbConfig La sección 'database' de config.php */
-    public function __construct(private array $dbConfig) {}
+    public function __construct(
+        private array $dbConfig,
+    ) {}
 
     public static function fromConfig(array $appConfig): self
     {
@@ -72,9 +74,7 @@ final class Installer
         }
 
         try {
-            $existing = $this->databaseConnection()
-                ->query('SHOW TABLES')
-                ->fetchAll(PDO::FETCH_COLUMN);
+            $existing = $this->databaseConnection()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
         } catch (Throwable) {
             return self::EXPECTED_TABLES;
         }
@@ -100,9 +100,7 @@ final class Installer
         }
 
         try {
-            return (int) $this->databaseConnection()
-                ->query('SELECT COUNT(*) FROM users')
-                ->fetchColumn() > 0;
+            return (int) $this->databaseConnection()->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
         } catch (Throwable) {
             return false;
         }
@@ -124,10 +122,8 @@ final class Installer
     public function runMigration(bool $force = false): array
     {
         if (!$force && $this->isInstalled()) {
-            throw new RuntimeException(
-                'La base ya está instalada. Usa la reinstalación explícita si quieres recrearla '
-                . '(se perderán los datos).',
-            );
+            throw new RuntimeException('La base ya está instalada. Usa la reinstalación explícita si quieres recrearla '
+            . '(se perderán los datos).');
         }
         $path = $this->migrationPath();
 
@@ -154,9 +150,7 @@ final class Installer
         $missing = $this->missingTables();
 
         if ($missing !== []) {
-            throw new RuntimeException(
-                'La migración se ejecutó pero faltan tablas: ' . implode(', ', $missing),
-            );
+            throw new RuntimeException('La migración se ejecutó pero faltan tablas: ' . implode(', ', $missing));
         }
 
         return [
@@ -203,8 +197,8 @@ final class Installer
 
         try {
             $users = [
-                ['Ana Soto', 'ana@demo.local', '#e74c3c'],
-                ['Beto Díaz', 'beto@demo.local', '#3498db'],
+                ['Ana Soto',   'ana@demo.local',   '#e74c3c'],
+                ['Beto Díaz',  'beto@demo.local',  '#3498db'],
                 ['Carla Ruiz', 'carla@demo.local', '#2ecc71'],
             ];
             $userIds = [];
@@ -216,9 +210,9 @@ final class Installer
             }
 
             $labels = [
-                ['Urgente', '#e74c3c', 'Requiere atención inmediata'],
-                ['Mejora', '#3498db', 'Mejora incremental'],
-                ['Bug', '#e67e22', 'Defecto a corregir'],
+                ['Urgente',       '#e74c3c', 'Requiere atención inmediata'],
+                ['Mejora',        '#3498db', 'Mejora incremental'],
+                ['Bug',           '#e67e22', 'Defecto a corregir'],
                 ['Documentación', '#9b59b6', 'Falta documentar'],
             ];
             $labelIds = [];
@@ -252,7 +246,15 @@ final class Installer
 
             // Tareas repartidas entre los tres estados y las cuatro prioridades
             $tasks = [
-                ['Auditar accesibilidad', 'Revisar contraste y navegación por teclado', 'todo', 'high', '+10 days', 0, 0],
+                [
+                    'Auditar accesibilidad',
+                    'Revisar contraste y navegación por teclado',
+                    'todo',
+                    'high',
+                    '+10 days',
+                    0,
+                    0,
+                ],
                 ['Maquetar portada', 'Nueva portada responsive', 'in_progress', 'medium', '+3 days', 0, 1],
                 ['Definir paleta', 'Colores corporativos', 'done', 'low', '-5 days', 0, 2],
                 ['Inventario de consultas', 'Listar el SQL a migrar', 'done', 'medium', '-2 days', 1, 1],
@@ -260,10 +262,8 @@ final class Installer
                 ['Tarea vencida de ejemplo', 'Muestra el aviso de vencimiento', 'todo', 'high', '-7 days', 1, 2],
             ];
             $taskIds = [];
-            $insTask = $pdo->prepare(
-                'INSERT INTO tasks (title, description, status, priority, due_date, project_id, user_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)',
-            );
+            $insTask = $pdo->prepare('INSERT INTO tasks (title, description, status, priority, due_date, project_id, user_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)');
 
             foreach ($tasks as [$title, $desc, $status, $priority, $due, $pi, $ui]) {
                 $insTask->execute([
@@ -289,8 +289,8 @@ final class Installer
             $insNote = $pdo->prepare('INSERT INTO task_notes (content, task_id, user_id) VALUES (?, ?, ?)');
 
             foreach ([
-                ['Pendiente de validar con diseño.', 0, 0],
-                ['Avanzado el 60%.', 1, 1],
+                ['Pendiente de validar con diseño.',          0, 0],
+                ['Avanzado el 60%.',                          1, 1],
                 ['Bloqueado por el inventario de consultas.', 4, 0],
             ] as [$content, $ti, $ui]) {
                 $insNote->execute([$content, $taskIds[$ti], $userIds[$ui]]);

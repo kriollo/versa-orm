@@ -96,12 +96,12 @@ function expect(string $label, callable $condition, string $detail = ''): void
 echo "Modelos y relaciones\n";
 
 $suffix = bin2hex(random_bytes(4));
-$u1 = check('crear usuario', fn() => models()->user()->createOne(
-    ['name' => 'Smoke Uno', 'email' => "uno.{$suffix}@smoke.local", 'avatar_color' => '#ff0000'],
-));
-$u2 = check('crear segundo usuario', fn() => models()->user()->createOne(
-    ['name' => 'Smoke Dos', 'email' => "dos.{$suffix}@smoke.local", 'avatar_color' => '#00ff00'],
-));
+$u1 = check('crear usuario', fn() => models()
+    ->user()
+    ->createOne(['name' => 'Smoke Uno', 'email' => "uno.{$suffix}@smoke.local", 'avatar_color' => '#ff0000']));
+$u2 = check('crear segundo usuario', fn() => models()
+    ->user()
+    ->createOne(['name' => 'Smoke Dos', 'email' => "dos.{$suffix}@smoke.local", 'avatar_color' => '#00ff00']));
 $uid1 = $u1->id ?? 0;
 $uid2 = $u2->id ?? 0;
 
@@ -109,9 +109,9 @@ check('listar usuarios', fn() => models()->user()->all());
 expect('el usuario se recupera por id', static fn(): bool => models()->user()->find($uid1)?->name === 'Smoke Uno');
 check('estadísticas de usuario', fn() => models()->user()->find($uid1)->getStats());
 
-$project = check('crear proyecto', fn() => models()->project()->createOne(
-    ['name' => "Smoke {$suffix}", 'description' => 'demo', 'color' => '#3498db', 'owner_id' => $uid1],
-));
+$project = check('crear proyecto', fn() => models()
+    ->project()
+    ->createOne(['name' => "Smoke {$suffix}", 'description' => 'demo', 'color' => '#3498db', 'owner_id' => $uid1]));
 $pid = $project->id ?? 0;
 
 check('agregar miembro al proyecto', fn() => models()->project()->find($pid)->addMember($uid2));
@@ -120,20 +120,22 @@ expect(
     static fn(): bool => count(models()->project()->find($pid)->members()->getResults()) === 1,
 );
 
-$label = check('crear etiqueta', fn() => models()->label()->createOne(
-    ['name' => "Etq {$suffix}", 'color' => '#e74c3c', 'description' => 'demo'],
-));
+$label = check('crear etiqueta', fn() => models()
+    ->label()
+    ->createOne(['name' => "Etq {$suffix}", 'color' => '#e74c3c', 'description' => 'demo']));
 $lid = $label->id ?? 0;
 
-$task = check('crear tarea', fn() => models()->task()->createOne([
-    'title' => 'Tarea de smoke',
-    'description' => 'demo',
-    'project_id' => $pid,
-    'user_id' => $uid1,
-    'status' => 'todo',
-    'priority' => 'high',
-    'due_date' => '2099-12-31',
-]));
+$task = check('crear tarea', fn() => models()
+    ->task()
+    ->createOne([
+        'title' => 'Tarea de smoke',
+        'description' => 'demo',
+        'project_id' => $pid,
+        'user_id' => $uid1,
+        'status' => 'todo',
+        'priority' => 'high',
+        'due_date' => '2099-12-31',
+    ]));
 $tid = $task->id ?? 0;
 
 check('cambiar estado de la tarea', fn() => models()->task()->find($tid)->changeStatus('in_progress'));
@@ -162,19 +164,25 @@ expect('tarea -> usuario', static fn(): bool => models()->task()->find($tid)->us
 expect('tarea -> etiquetas', static fn(): bool => count(models()->task()->find($tid)->labels()->getResults()) === 1);
 expect('proyecto -> tareas', static fn(): bool => count(models()->project()->find($pid)->tasks()->getResults()) === 1);
 expect('proyecto -> dueño', static fn(): bool => models()->project()->find($pid)->owner()->getResults()?->id === $uid1);
-expect('usuario -> tareas (relación)', static fn(): bool => count(models()->user()->find($uid2)->tasksRelation()->getResults()) === 1);
+expect(
+    'usuario -> tareas (relación)',
+    static fn(): bool => count(models()->user()->find($uid2)->tasksRelation()->getResults()) === 1,
+);
 expect('usuario -> tareas (array)', static fn(): bool => count(models()->user()->find($uid2)->tasks()) === 1);
 expect('usuario -> proyectos', static fn(): bool => is_array(models()->user()->find($uid1)->projects()));
 
-$note = check('crear nota', fn() => models()->note()->createOne(
-    ['content' => 'Nota de smoke', 'task_id' => $tid, 'user_id' => $uid1],
-));
+$note = check('crear nota', fn() => models()
+    ->note()
+    ->createOne(['content' => 'Nota de smoke', 'task_id' => $tid, 'user_id' => $uid1]));
 expect('tarea -> notas', static fn(): bool => count(models()->task()->find($tid)->notes()->getResults()) === 1);
 
 // Limpieza, que también ejercita los borrados
 check('separar etiqueta', fn() => models()->task()->find($tid)->detachLabel($lid));
 check('quitar miembro', fn() => models()->project()->find($pid)->removeMember($uid2));
-check('borrar nota', fn() => models()->note()->find($note->id ?? 0)?->trash());
+check('borrar nota', fn() => models()
+    ->note()
+    ->find($note->id ?? 0)
+    ?->trash());
 check('borrar tarea', fn() => models()->task()->find($tid)->trash());
 check('borrar etiqueta', fn() => models()->label()->find($lid)->trash());
 check('borrar proyecto', fn() => models()->project()->find($pid)->trash());
@@ -193,11 +201,7 @@ if (!$skipHttp) {
     $port = 8123;
     $root = __DIR__;
     $descriptors = [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
-    $server = proc_open(
-        sprintf('exec php -S 127.0.0.1:%d -t %s', $port, escapeshellarg($root)),
-        $descriptors,
-        $pipes,
-    );
+    $server = proc_open(sprintf('exec php -S 127.0.0.1:%d -t %s', $port, escapeshellarg($root)), $descriptors, $pipes);
 
     if (!is_resource($server)) {
         fwrite(STDERR, "No se pudo levantar el servidor embebido\n");

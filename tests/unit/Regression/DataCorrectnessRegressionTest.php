@@ -403,7 +403,8 @@ final class DataCorrectnessRegressionTest extends TestCase
      */
     public function testRawBindingsKeepPlaceholderOrderAcrossClauses(): void
     {
-        $query = $this->orm->table('t')
+        $query = $this->orm
+            ->table('t')
             ->selectRaw('f(?) AS a', ['SELECT'])
             ->where('x', '=', 'WHERE')
             ->orderByRaw('g(?)', ['ORDER']);

@@ -35,7 +35,10 @@ if ($isCli) {
     echo "VersaORM Trello Demo — instalador\n\n";
     printf("  Servidor   %s:%d (%s)\n", $status['host'], $status['port'], $status['username']);
     printf("  Base       %s\n", $status['database']);
-    printf("  Migración  %s\n", $status['migration_readable'] ? $status['migration'] : $status['migration'] . ' (NO legible)');
+    printf(
+        "  Migración  %s\n",
+        $status['migration_readable'] ? $status['migration'] : $status['migration'] . ' (NO legible)',
+    );
 
     if (!$status['server_reachable']) {
         printf("\n  ✗ No se puede conectar al servidor MySQL:\n    %s\n\n", (string) $status['server_error']);
@@ -159,7 +162,8 @@ $status = $installer->status();
             <div class="flex justify-between"><dt class="text-gray-600">Migración</dt>
                 <dd><?php echo $status['migration_readable'] ? '✓ todoapp.sql' : '✗ no legible'; ?></dd></div>
             <div class="flex justify-between"><dt class="text-gray-600">Tablas</dt>
-                <dd><?php echo $status['missing_tables'] === []
+                <dd><?php echo
+                    $status['missing_tables'] === []
                         ? '✓ completas'
                         : '✗ faltan: ' . htmlspecialchars(implode(', ', $status['missing_tables'])); ?></dd></div>
             <div class="flex justify-between"><dt class="text-gray-600">Datos de demostración</dt>

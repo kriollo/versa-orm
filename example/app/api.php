@@ -33,8 +33,8 @@ try {
         default:
             http_response_code(400);
             $data = [
-                'error' => 'Invalid resource requested. '
-                    . 'Available resources: projects, tasks, notes, users, labels.',
+                'error' =>
+                    'Invalid resource requested. ' . 'Available resources: projects, tasks, notes, users, labels.',
             ];
             echo json_encode($data, JSON_PRETTY_PRINT);
             exit();

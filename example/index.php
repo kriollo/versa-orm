@@ -24,7 +24,7 @@ spl_autoload_register(function ($class) {
 // "Unknown database" que no le dice nada a quien prueba la demo por primera vez.
 if (!App\Installer::fromConfig($config)->isInstalled()) {
     header('Location: install.php');
-    exit;
+    exit();
 }
 
 // Obtener la acción y parámetros de la URL

@@ -34,7 +34,7 @@ class Request
             $_SERVER,
             $_COOKIE,
             $_FILES,
-            function_exists('getallheaders') ? (getallheaders() ?: []) : []
+            function_exists('getallheaders') ? (getallheaders() ?: []) : [],
         );
     }
 

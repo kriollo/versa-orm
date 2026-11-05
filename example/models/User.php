@@ -163,12 +163,14 @@ class User extends BaseModel
     public function tasks(): array
     {
         try {
-            return $this
-                ->getOrm()
-                ->table('tasks', Task::class)
-                ->where('user_id', '=', $this->id)
-                ->orderBy('created_at', 'desc')
-                ->get() ?: [];
+            return (
+                $this
+                    ->getOrm()
+                    ->table('tasks', Task::class)
+                    ->where('user_id', '=', $this->id)
+                    ->orderBy('created_at', 'desc')
+                    ->get() ?: []
+            );
         } catch (Exception) {
             return [];
         }

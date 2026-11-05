@@ -535,9 +535,11 @@ class SchemaBuilder
             'mysql' => "CREATE FULLTEXT INDEX {$this->wrapColumn($name)} ON {$this->wrapTable($table)} ("
                 . implode(', ', array_map([$this, 'wrapColumn'], $columns))
                 . ')',
-            'postgresql' => "CREATE INDEX {$this->wrapColumn($name)} ON {$this->wrapTable(
-                $table,
-            )} USING gin(to_tsvector('english', "
+            'postgresql' => 'CREATE INDEX '
+                . $this->wrapColumn($name)
+                . ' ON '
+                . $this->wrapTable($table)
+                . " USING gin(to_tsvector('english', "
                 . implode(" || ' ' || ", array_map([$this, 'wrapColumn'], $columns))
                 . '))',
             default => throw new VersaORMException("Full-text indexes are not supported for {$this->driver}"),
@@ -791,7 +793,8 @@ class SchemaBuilder
         }
 
         $this->orm->exec(
-            "ALTER TABLE {$this->wrapTable($table)} RENAME COLUMN {$this->wrapColumn($from)} TO {$this->wrapColumn($to)}",
+            'ALTER TABLE ' . $this->wrapTable($table) . ' RENAME COLUMN ' . $this->wrapColumn($from) . ' TO '
+                . $this->wrapColumn($to),
         );
     }
 
@@ -849,9 +852,12 @@ class SchemaBuilder
     protected function renameIndex(string $table, string $from, string $to): void
     {
         $sql = match ($this->driver) {
-            'mysql' => "ALTER TABLE {$this->wrapTable($table)} RENAME INDEX {$this->wrapColumn(
-                $from,
-            )} TO {$this->wrapColumn($to)}",
+            'mysql' => 'ALTER TABLE '
+                . $this->wrapTable($table)
+                . ' RENAME INDEX '
+                . $this->wrapColumn($from)
+                . ' TO '
+                . $this->wrapColumn($to),
             'postgresql' => "ALTER INDEX {$this->wrapColumn($from)} RENAME TO {$this->wrapColumn($to)}",
             'sqlite' => throw new VersaORMException('SQLite does not support renaming indexes'),
             default => throw new VersaORMException("Unsupported driver: {$this->driver}"),
