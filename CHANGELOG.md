@@ -1,3 +1,19 @@
+## [2.2.5] - 2026-11-05
+
+### ✨ `session_timezone`: la zona de la sesión de BD al abrir la conexión
+
+Nueva opción de configuración, por ejemplo `'session_timezone' => 'America/Santiago'`. Al abrir la conexión, PostgreSQL recibe `SET TIME ZONE` con el nombre y MySQL/MariaDB `SET time_zone` con el desfase actual (+HH:MM), porque los nombres de zona exigen tener cargadas las tablas de zonas horarias. SQLite la ignora. Así `NOW()` y similares coinciden con PHP sin hacer un `exec()` después de crear el ORM, que obligaba a conectarse aunque la petición no consultara la base. La zona entra en la clave del pool: dos instancias con zonas distintas no comparten conexión.
+
+- **Pruebas:** `testPostgreSQL/SessionTimezoneTest.php` y `testMysql/SessionTimezoneTest.php`: crear el ORM no conecta, y la zona queda fijada en la primera consulta, también con dos zonas a la vez.
+
+### 🔧 Mantenimiento
+
+- `composer test-mysql` (y el resto de los scripts) ya no se corta a los 300 s: `process-timeout` es 0. La suite de MySQL recrea sus tablas en cada prueba y dura unos 6 minutos.
+- `SchemaBuilder`: el índice full-text de PostgreSQL, `renameColumn()` y `renameIndex()` de MySQL arman el SQL concatenando en vez de interpolar llamadas dentro del string. mago 1.59 y php-cs-fixer formateaban distinto esas interpolaciones. El SQL generado no cambia.
+- Formato al día con php-cs-fixer y después mago (`example/` y dos pruebas), y dependencias de desarrollo actualizadas (PHPStan 2.3.5, PHPUnit 10.5.66, Symfony 8.1).
+
+---
+
 ## [2.2.4] - 2026-10-20
 
 ### 🐛 `commit()`/`rollBack()` sin transacción volvían a ser un error silencioso

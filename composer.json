@@ -1,6 +1,6 @@
 {
   "name": "versaorm/versaorm-php",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "description": "ORM ligero y seguro para PHP con motor PDO nativo - Query Builder fluido, Active Record simple, alto rendimiento",
   "type": "library",
   "keywords": [
@@ -132,6 +132,7 @@
     "post-install-cmd": []
   },
   "config": {
+    "process-timeout": 0,
     "optimize-autoloader": true,
     "preferred-install": "dist",
     "sort-packages": true
