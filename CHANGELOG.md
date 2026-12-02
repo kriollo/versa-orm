@@ -1,3 +1,9 @@
+## [2.3.1] - 2026-12-02
+
+### 🐛 `get()` vuelve a devolver la fila tal cual si no puede crear el modelo
+
+- En 2.3.0, al cargar las relaciones de `with()` por lotes, `get()` dejó de proteger la creación de cada modelo: una fila que no se podía convertir (por ejemplo, con la tabla escrita con alias, `media_store as cms`) lanzaba una excepción en vez de devolverse tal cual, como hasta 2.2.5. **Prueba:** `testGetDevuelveLaFilaTalCualSiNoPuedeCrearElModelo`.
+
 ## [2.3.0] - 2026-12-02
 
 ### ✨ `with()` obligatorio y consultas de solo lectura

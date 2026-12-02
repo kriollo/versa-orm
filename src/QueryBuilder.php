@@ -9,6 +9,7 @@ use DateTime;
 use DateTimeInterface;
 use Exception;
 use ReflectionClass;
+use RuntimeException;
 use Throwable;
 use VersaORM\Relations\BelongsTo;
 use VersaORM\Relations\BelongsToMany;
@@ -1423,27 +1424,37 @@ class QueryBuilder
             return $exported;
         }
 
+        // Una fila que no se puede convertir en modelo (por ejemplo, con la tabla escrita con alias) se devuelve tal
+        // cual, como antes de cargar las relaciones por lotes
         $models = [];
-        foreach ($rows as $row) {
-            $m = new $modelClass($this->table, $this->orm);
-            /** @var array<string, mixed> $rowNormal */
-            $rowNormal = [];
-            foreach ($row as $rk => $rv) {
-                $rowNormal[(string) $rk] = $rv;
+        foreach ($rows as $k => $row) {
+            try {
+                $m = new $modelClass($this->table, $this->orm);
+                /** @var array<string, mixed> $rowNormal */
+                $rowNormal = [];
+                foreach ($row as $rk => $rv) {
+                    $rowNormal[(string) $rk] = $rv;
+                }
+                $m->loadInstance($rowNormal);
+                $models[$k] = $m;
+            } catch (Throwable) {
+                $models[$k] = null;
             }
-            $m->loadInstance($rowNormal);
-            $models[] = $m;
         }
+        $hidratados = array_filter($models, static fn(?VersaModel $m): bool => $m instanceof VersaModel);
 
         // Las relaciones de with() por lotes, como findAll(): una consulta por relación y no una por fila
-        foreach ($this->eagerLoadRelations($models) as $name) {
-            foreach ($models as $m) {
+        foreach ($this->eagerLoadRelations(array_values($hidratados)) as $name) {
+            foreach ($hidratados as $m) {
                 $m->loadRelation($name);
             }
         }
 
         foreach ($models as $k => $m) {
             try {
+                if (!$m instanceof VersaModel) {
+                    throw new RuntimeException('Fila sin modelo');
+                }
                 $rowExport = $m->export();
                 foreach ($m->getRelations() as $rk => $rv) {
                     $rowExport[$rk] = $rv;

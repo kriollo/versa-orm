@@ -32,6 +32,14 @@ class LazyPostModel extends VersaModel
     }
 }
 
+class FilaRebeldeModel extends VersaModel
+{
+    public function loadInstance($data, string $pk = 'id'): VersaModel
+    {
+        throw new \RuntimeException('No se puede cargar');
+    }
+}
+
 /**
  * @group sqlite
  */
@@ -90,6 +98,14 @@ final class LazyLoadingReadOnlyTest extends TestCase
         $consultas = (int) (parent::$orm->metrics()['queries'] ?? 0);
         self::assertGreaterThanOrEqual(1, $consultas, 'el contador de consultas funciona');
         self::assertLessThanOrEqual(2, $consultas, 'una consulta para los usuarios y una para todos sus posts');
+    }
+
+    public function testGetDevuelveLaFilaTalCualSiNoPuedeCrearElModelo(): void
+    {
+        $filas = parent::$orm->table('users', FilaRebeldeModel::class)->orderBy('id', 'asc')->get();
+
+        self::assertCount(3, $filas);
+        self::assertSame('Alice', $filas[0]['name']);
     }
 
     public function testSoloLecturaDevuelveLoQueLee(): void
