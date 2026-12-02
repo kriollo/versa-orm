@@ -249,6 +249,17 @@ class ColumnDefinition
     }
 
     /**
+     * Al modificar una tabla, agrega la columna solo si todavía no existe. Igual en los tres motores: SQLite y MySQL no
+     * tienen `ADD COLUMN IF NOT EXISTS`.
+     */
+    public function ifNotExists(): self
+    {
+        $this->attributes['ifNotExists'] = true;
+
+        return $this;
+    }
+
+    /**
      * Marca la columna como tipo ARRAY (PostgreSQL).
      */
     public function array(): self

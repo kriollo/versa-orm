@@ -1354,7 +1354,7 @@ class QueryBuilder
 
         foreach ($pendingRelations as $name) {
             foreach ($models as $model) {
-                $model->getRelationValue($name);
+                $model->loadRelation($name);
             }
         }
 
@@ -1409,56 +1409,49 @@ class QueryBuilder
         $reusable =
             $this->with === [] && $modelClass === VersaModel::class ? new VersaModel($this->table, $this->orm) : null;
 
-        foreach ($rows as $row) {
-            try {
-                if ($reusable !== null) {
+        if ($reusable !== null) {
+            foreach ($rows as $row) {
+                try {
                     /** @var array<string, mixed> $row */
                     $reusable->loadInstance($row);
                     $exported[] = $reusable->export();
-
-                    continue;
-                }
-                $m = new $modelClass($this->table, $this->orm);
-                /** @var array<string, mixed> $rowNormal */
-                $rowNormal = [];
-                foreach ($row as $rk => $rv) {
-                    $rowNormal[(string) $rk] = $rv;
-                }
-                $m->loadInstance($rowNormal);
-                // Cargar relaciones solicitadas (eager load) para que export incluya datos relacionados
-                foreach ($this->with as $relation) {
-                    $rname = $relation['name'] ?? null;
-                    if (is_string($rname) && $rname !== '') {
-                        try {
-                            $m->getRelationValue($rname);
-                        } catch (Throwable) {
-                            // ignorar errores en eager load para no romper la exportación
-                        }
-                    }
-                }
-                // Export aplica casting; garantizar consistencia
-                $rowExport = $m->export();
-
-                // Incluir relaciones cargadas (si las hubiera) en el array exportado
-                try {
-                    // PHPStan: method_exists siempre será true para VersaModel
-                    // if (method_exists($m, 'getRelations')) {
-                    $rels = $m->getRelations();
-                    if ($rels !== []) {
-                        foreach ($rels as $rk => $rv) {
-                            $rowExport[$rk] = $rv;
-                        }
-                    }
-
-                    // }
                 } catch (Throwable) {
-                    // no bloquear la exportación si falla obtener relaciones
+                    $exported[] = $row;
                 }
+            }
 
+            return $exported;
+        }
+
+        $models = [];
+        foreach ($rows as $row) {
+            $m = new $modelClass($this->table, $this->orm);
+            /** @var array<string, mixed> $rowNormal */
+            $rowNormal = [];
+            foreach ($row as $rk => $rv) {
+                $rowNormal[(string) $rk] = $rv;
+            }
+            $m->loadInstance($rowNormal);
+            $models[] = $m;
+        }
+
+        // Las relaciones de with() por lotes, como findAll(): una consulta por relación y no una por fila
+        foreach ($this->eagerLoadRelations($models) as $name) {
+            foreach ($models as $m) {
+                $m->loadRelation($name);
+            }
+        }
+
+        foreach ($models as $k => $m) {
+            try {
+                $rowExport = $m->export();
+                foreach ($m->getRelations() as $rk => $rv) {
+                    $rowExport[$rk] = $rv;
+                }
                 $exported[] = $rowExport;
             } catch (Throwable) {
                 // Fallback al row original si algo falla
-                $exported[] = $row;
+                $exported[] = $rows[$k];
             }
         }
 
@@ -1572,7 +1565,7 @@ class QueryBuilder
             $name = $relation['name'] ?? null;
 
             if (is_string($name) && $name !== '') {
-                $model->getRelationValue($name);
+                $model->loadRelation($name);
             }
         }
 

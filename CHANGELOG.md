@@ -1,3 +1,22 @@
+## [2.3.0] - 2026-12-02
+
+### ✨ `with()` obligatorio y consultas de solo lectura
+
+- `VersaModel::preventLazyLoading()`: con la carga perezosa desactivada, leer una relación que no se pidió con `->with()` lanza `VersaORMException` (`LAZY_LOADING_PREVENTED`) en vez de hacer una consulta por fila (N+1). Pensado para desarrollo y pruebas. `with()` sigue cargando aunque esté desactivada.
+- **`get()` con `with()` carga por lotes**, igual que `findAll()`: una consulta por relación. Antes las cargaba fila por fila (N+1) y ocultaba los errores de la relación.
+- `$orm->readOnly(fn ($orm) => ...)`: ejecuta dentro de una transacción de solo lectura que siempre se revierte (`READ ONLY` en PostgreSQL y MySQL, `PRAGMA query_only` en SQLite). Una escritura falla en el motor, también una CTE que borra disfrazada de `SELECT`.
+- **Pruebas:** `testSQLite/LazyLoadingReadOnlyTest.php`, `testPostgreSQL/ReadOnlyTest.php`.
+
+
+### ✨ Migraciones portables entre MySQL, PostgreSQL y SQLite
+
+- `->ifNotExists()` en una columna de `table()`: la agrega solo si falta.
+- `$table->dropColumnIfExists([...])`: quita solo las que existen.
+- `->change()` en SQLite, que antes lanzaba una excepción: reconstruye la tabla y conserva datos, claves foráneas, índices, disparadores, restricciones y el contador de `AUTOINCREMENT`. Con claves foráneas activas dentro de una transacción lo rechaza, porque ahí SQLite no permite desactivarlas y borraría en cascada las filas hijas.
+- **Pruebas:** `testSQLite/Schema/AlterPortableTest.php`; se reactivó `testModifyColumn`.
+
+---
+
 ## [2.2.5] - 2026-11-05
 
 ### ✨ `session_timezone`: la zona de la sesión de BD al abrir la conexión

@@ -693,6 +693,13 @@ class SchemaBuilder
             case 'dropColumn':
                 $this->dropColumns($table, $command['columns']);
                 break;
+            case 'dropColumnIfExists':
+                foreach ((array) $command['columns'] as $column) {
+                    if (is_string($column) && $this->hasColumn($table, $column)) {
+                        $this->dropColumns($table, [$column]);
+                    }
+                }
+                break;
             case 'renameColumn':
                 $this->renameColumn($table, $command['from'], $command['to']);
                 break;
@@ -723,7 +730,10 @@ class SchemaBuilder
             // Si la columna tiene el atributo 'change', modificarla en lugar de agregarla
             if ((bool) $column->getAttribute('change', false)) {
                 $this->modifyColumn($blueprint->getTable(), $column);
-            } else {
+            } elseif (
+                !(bool) $column->getAttribute('ifNotExists', false)
+                || !$this->hasColumn($blueprint->getTable(), $column->getName())
+            ) {
                 $sql =
                     "ALTER TABLE {$this->wrapTable($blueprint->getTable())} ADD COLUMN "
                     . $column->toSql($this->driver);
@@ -737,17 +747,134 @@ class SchemaBuilder
      */
     protected function modifyColumn(string $table, ColumnDefinition $column): void
     {
-        $columnName = $column->getName();
-        $columnDef = $column->toSql($this->driver);
+        if ($this->driver === 'sqlite') {
+            $this->rebuildSqliteTable($table, $column);
+
+            return;
+        }
 
         $sql = match ($this->driver) {
-            'mysql' => "ALTER TABLE {$this->wrapTable($table)} MODIFY COLUMN {$columnDef}",
+            'mysql' => "ALTER TABLE {$this->wrapTable($table)} MODIFY COLUMN {$column->toSql($this->driver)}",
             'postgresql' => $this->buildPostgresAlterColumn($table, $column),
-            'sqlite' => throw new VersaORMException('SQLite does not support altering columns directly'),
             default => throw new VersaORMException("Unsupported driver: {$this->driver}"),
         };
 
         $this->orm->exec($sql);
+    }
+
+    /**
+     * SQLite no modifica columnas: se reconstruye la tabla con la definición nueva, según el procedimiento de
+     * https://www.sqlite.org/lang_altertable.html#otheralter. Conserva datos, claves, restricciones, índices, disparadores
+     * y el contador de AUTOINCREMENT.
+     */
+    protected function rebuildSqliteTable(string $table, ColumnDefinition $column): void
+    {
+        $leer = function (string $sql, array $bind = []): array {
+            $filas = $this->orm->exec($sql, $bind);
+
+            return is_array($filas) ? $filas : [];
+        };
+        $crear = (string) ($leer("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [$table])[0]['sql'] ?? '');
+        if ($crear === '') {
+            throw new VersaORMException("Table not found: {$table}");
+        }
+
+        $abre = (int) strpos($crear, '(');
+        $cierra = (int) strrpos($crear, ')');
+        $partes = self::splitSqliteDefinitions(substr($crear, $abre + 1, $cierra - $abre - 1));
+        $encontrada = false;
+        foreach ($partes as $i => $parte) {
+            if (preg_match('/^\s*(?:"([^"]+)"|`([^`]+)`|\[([^\]]+)\]|(\w+))/', $parte, $m) !== 1) {
+                continue;
+            }
+            if (strcasecmp((string) end($m), $column->getName()) === 0) {
+                $partes[$i] = $column->toSql('sqlite');
+                $encontrada = true;
+                break;
+            }
+        }
+        if (!$encontrada) {
+            throw new VersaORMException("Column not found: {$table}.{$column->getName()}");
+        }
+
+        $objetos = array_column(
+            $leer("SELECT sql FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = ? AND sql IS NOT NULL", [$table]),
+            'sql',
+        );
+        // Las columnas generadas (hidden 2 y 3) se calculan solas: no se copian
+        $columnas = implode(', ', array_map(
+            fn(array $c): string => $this->wrapColumn((string) $c['name']),
+            array_filter($leer("PRAGMA table_xinfo({$this->wrapTable($table)})"), static fn(array $c): bool => (int) $c['hidden'] === 0),
+        ));
+        $autoincremento = stripos($crear, 'AUTOINCREMENT') !== false;
+        $contador = $autoincremento ? $leer('SELECT seq FROM sqlite_sequence WHERE name = ?', [$table])[0]['seq'] ?? null : null;
+
+        $claves = (int) ($leer('PRAGMA foreign_keys')[0]['foreign_keys'] ?? 0);
+        if ($claves === 1) {
+            $this->orm->exec('PRAGMA foreign_keys = OFF');
+            // Dentro de una transacción el PRAGMA se ignora, y borrar la tabla arrastraría las filas hijas
+            if ((int) ($leer('PRAGMA foreign_keys')[0]['foreign_keys'] ?? 0) === 1) {
+                throw new VersaORMException(
+                    "SQLite cannot rebuild {$table} inside a transaction with foreign keys enabled; change the column outside of it",
+                );
+            }
+        }
+
+        $temporal = $this->wrapTable('__versa_' . $table);
+        $original = $this->wrapTable($table);
+        try {
+            // Un savepoint sirve con o sin transacción abierta
+            $this->orm->exec('SAVEPOINT versa_rebuild');
+            try {
+                $this->orm->exec("CREATE TABLE {$temporal} (" . implode(', ', $partes) . ')' . substr($crear, $cierra + 1));
+                $this->orm->exec("INSERT INTO {$temporal} ({$columnas}) SELECT {$columnas} FROM {$original}");
+                $this->orm->exec("DROP TABLE {$original}");
+                $this->orm->exec("ALTER TABLE {$temporal} RENAME TO {$original}");
+                foreach ($objetos as $sql) {
+                    $this->orm->exec((string) $sql);
+                }
+            } catch (\Throwable $error) {
+                $this->orm->exec('ROLLBACK TO versa_rebuild');
+                $this->orm->exec('RELEASE versa_rebuild');
+
+                throw $error;
+            }
+            $this->orm->exec('RELEASE versa_rebuild');
+            if ($contador !== null) {
+                $this->orm->exec('UPDATE sqlite_sequence SET seq = ? WHERE name = ?', [$contador, $table]);
+            }
+        } finally {
+            if ($claves === 1) {
+                $this->orm->exec('PRAGMA foreign_keys = ON');
+            }
+        }
+    }
+
+    /**
+     * Separa las definiciones de un CREATE TABLE por las comas de primer nivel (fuera de paréntesis y comillas).
+     *
+     * @return list<string>
+     */
+    protected static function splitSqliteDefinitions(string $body): array
+    {
+        $partes = [''];
+        $nivel = 0;
+        $comilla = '';
+        foreach (str_split($body) as $c) {
+            if ($comilla !== '') {
+                $comilla = $c === $comilla ? '' : $comilla;
+            } elseif ($c === "'" || $c === '"' || $c === '`') {
+                $comilla = $c;
+            } elseif ($c === '(' || $c === ')') {
+                $nivel += $c === '(' ? 1 : -1;
+            } elseif ($c === ',' && $nivel === 0) {
+                $partes[] = '';
+                continue;
+            }
+            $partes[array_key_last($partes)] .= $c;
+        }
+
+        return array_values(array_map(trim(...), $partes));
     }
 
     /**

@@ -481,6 +481,17 @@ class Blueprint
         $this->addCommand('dropColumn', compact('columns'));
     }
 
+    /**
+     * Elimina las columnas que existan; las demás se ignoran.
+     *
+     * @param array<int, string>|string $columns
+     */
+    public function dropColumnIfExists(string|array $columns): void
+    {
+        $columns = is_array($columns) ? $columns : func_get_args();
+        $this->addCommand('dropColumnIfExists', compact('columns'));
+    }
+
     // Métodos para índices
 
     /**

@@ -98,7 +98,7 @@ class VersaORM
      * Versión de la librería. Fuente única: antes version() devolvía '1.6.0'
      * hardcodeado mientras composer.json declaraba otra cosa.
      */
-    public const VERSION = '2.2.5';
+    public const VERSION = '2.3.0';
 
     /**
      * Configuración principal del ORM (forma parcial esperada).
@@ -979,6 +979,46 @@ class VersaORM
     public function rollBack(): void
     {
         $this->exec('ROLLBACK');
+    }
+
+    /**
+     * Ejecuta $fn sin poder escribir en la base: dentro de una transacción de solo lectura que siempre se revierte,
+     * aunque $fn termine bien. En PostgreSQL y MySQL la transacción es READ ONLY; en SQLite, PRAGMA query_only. Una
+     * escritura dentro de $fn (incluida una con CTE, `SELECT ... FOR UPDATE` o una función) falla en el motor. No se
+     * debe llamar con una transacción abierta.
+     *
+     * @template T
+     *
+     * @param callable(self): T $fn
+     *
+     * @return T
+     */
+    public function readOnly(callable $fn): mixed
+    {
+        $driver = strtolower((string) ($this->config['driver'] ?? $this->config['database_type'] ?? 'mysql'));
+        [$abrir, $cerrar] = match (true) {
+            str_contains($driver, 'pgsql') || str_contains($driver, 'postgres') => [
+                ['BEGIN', 'SET TRANSACTION READ ONLY'],
+                ['ROLLBACK'],
+            ],
+            str_contains($driver, 'sqlite') => [['PRAGMA query_only = ON', 'BEGIN'], ['ROLLBACK', 'PRAGMA query_only = OFF']],
+            default => [['START TRANSACTION READ ONLY'], ['ROLLBACK']],
+        };
+        foreach ($abrir as $sql) {
+            $this->exec($sql);
+        }
+
+        try {
+            return $fn($this);
+        } finally {
+            foreach ($cerrar as $sql) {
+                try {
+                    $this->exec($sql);
+                } catch (Throwable) {
+                    // Si la transacción ya terminó por un error, revertirla de nuevo no cambia nada
+                }
+            }
+        }
     }
 
     /**

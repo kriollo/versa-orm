@@ -215,8 +215,6 @@ class SchemaBuilderIntegrationTest extends TestCase
 
     public function testModifyColumn(): void
     {
-        static::markTestSkipped('SQLite does not support altering columns directly');
-
         $this->schema->create('test_modify', static function (Blueprint $table) {
             $table->id();
             $table->string('name', 50);

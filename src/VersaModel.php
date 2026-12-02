@@ -47,6 +47,9 @@ class VersaModel implements TypedModelInterface
         HasStrongTyping::castToPhpType as protected traitCastToPhpType;
     }
 
+    /** Ver preventLazyLoading(): una sola bandera para todos los modelos, también los que repiten el trait. */
+    private static bool $preventLazyLoading = false;
+
     // Métodos y traits ya definidos arriba
 
     /**
@@ -152,6 +155,20 @@ class VersaModel implements TypedModelInterface
         }
 
         $this->attributes[$key] = $value;
+    }
+
+    /**
+     * Con true, leer una relación que no se cargó con with() lanza una excepción en vez de consultarla: cada acceso
+     * perezoso dentro de un ciclo es una consulta por fila (N+1). Pensado para desarrollo y pruebas.
+     */
+    public static function preventLazyLoading(bool $prevent = true): void
+    {
+        self::$preventLazyLoading = $prevent;
+    }
+
+    public static function preventsLazyLoading(): bool
+    {
+        return self::$preventLazyLoading;
     }
 
     /**

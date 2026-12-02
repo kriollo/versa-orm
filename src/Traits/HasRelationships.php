@@ -12,6 +12,7 @@ use VersaORM\Relations\HasMany;
 use VersaORM\Relations\HasOne;
 use VersaORM\Relations\Relation;
 use VersaORM\VersaModel;
+use VersaORM\VersaORMException;
 
 use function array_key_exists;
 
@@ -44,14 +45,8 @@ trait HasRelationships
             return $this->relations[$key];
         }
 
-        if (method_exists($this, $key)) {
-            $relation = $this->{$key}();
-            if ($relation instanceof Relation) {
-                $result = $relation->getResults();
-                $this->relations[$key] = $result;
-
-                return $result;
-            }
+        if (method_exists($this, $key) && $this->{$key}() instanceof Relation) {
+            return $this->getRelationshipFromMethod($key);
         }
 
         return $this->getAttribute($key);
@@ -199,8 +194,15 @@ trait HasRelationships
         }
     }
 
-    protected function getRelationshipFromMethod(string $method): mixed
+    /**
+     * Carga la relación ahora: la usa with() (aunque la carga perezosa esté desactivada), porque así se pidió.
+     */
+    public function loadRelation(string $method): mixed
     {
+        if ($this->relationLoaded($method)) {
+            return $this->relations[$method];
+        }
+
         $relation = $this->{$method}();
         if (!$relation instanceof Relation) {
             throw new Exception('Relationship method must return an object of type Relation.');
@@ -209,5 +211,22 @@ trait HasRelationships
         $this->relations[$method] = $result;
 
         return $result;
+    }
+
+    protected function getRelationshipFromMethod(string $method): mixed
+    {
+        if (VersaModel::preventsLazyLoading()) {
+            throw new VersaORMException(
+                sprintf(
+                    "La relación '%s' de %s no se cargó: usa ->with('%s') en la consulta (carga perezosa desactivada).",
+                    $method,
+                    static::class,
+                    $method,
+                ),
+                'LAZY_LOADING_PREVENTED',
+            );
+        }
+
+        return $this->loadRelation($method);
     }
 }
