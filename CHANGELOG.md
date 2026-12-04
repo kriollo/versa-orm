@@ -1,3 +1,7 @@
+## [2.4.1] - 2026-12-03
+
+Igual a 2.4.0, que no llegó a Packagist: su `composer.json` seguía diciendo `"version": "2.3.1"` y Packagist descarta un tag que no coincide con ese campo. Usar 2.4.1.
+
 ## [2.4.0] - 2026-12-03
 
 ### 🔧 PHP 8.4 como mínimo
