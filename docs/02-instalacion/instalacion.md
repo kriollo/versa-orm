@@ -2,13 +2,13 @@
 
 ## Introducción
 
-Esta guía te llevará paso a paso por el proceso de instalación de VersaORM en tu proyecto PHP. VersaORM requiere PHP 8.1+ y funciona con MySQL, PostgreSQL y SQLite.
+Esta guía te llevará paso a paso por el proceso de instalación de VersaORM en tu proyecto PHP. VersaORM requiere PHP 8.4+ y funciona con MySQL, PostgreSQL y SQLite.
 
 ## Requisitos del Sistema
 
 ### Requisitos Mínimos
 
-- **PHP**: 8.1 o superior
+- **PHP**: 8.4 o superior
 - **PDO**: Extensión PDO habilitada
 - **Base de datos**: MySQL 5.7+, PostgreSQL 9.6+, o SQLite 3.8+
 
@@ -262,7 +262,7 @@ Crea un `docker-compose.yml`:
 version: "3.8"
 services:
   web:
-    image: php:8.1-apache
+    image: php:8.4-apache
     ports:
       - "8080:80"
     volumes:
@@ -381,10 +381,10 @@ echo "=== Verificación de Instalación VersaORM ===\n\n";
 
 // 1. Verificar PHP
 echo "1. Versión de PHP: " . PHP_VERSION;
-if (version_compare(PHP_VERSION, '8.1.0', '>=')) {
+if (version_compare(PHP_VERSION, '8.4.0', '>=')) {
     echo " ✅\n";
 } else {
-    echo " ❌ (Requiere 8.1+)\n";
+    echo " ❌ (Requiere 8.4+)\n";
 }
 
 // 2. Verificar PDO

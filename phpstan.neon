@@ -7,9 +7,9 @@ parameters:
         - vendor/*
 
     # Versión objetivo fija: sin esto PHPStan analiza según el PHP que lo ejecuta, así
-    # que local (8.4) y CI (matriz 8.1-8.4) inferían tipos distintos y daban resultados
+    # que local (8.4) y CI (matriz 8.4-8.6) inferían tipos distintos y daban resultados
     # distintos sobre el mismo código. Se fija el mínimo soportado por composer.json.
-    phpVersion: 80100
+    phpVersion: 80400
 
     # === COMPATIBILITY SETTINGS ===
     treatPhpDocTypesAsCertain: false

@@ -1,3 +1,9 @@
+## [2.4.0] - 2026-12-03
+
+### 🔧 PHP 8.4 como mínimo
+
+- `composer.json` pide PHP `^8.4` (antes `^8.1`) y la CI prueba 8.4, 8.5 y 8.6. La API no cambia. Composer no instala esta versión en PHP 8.3 o anterior: ahí sigue resolviendo 2.3.1.
+
 ## [2.3.1] - 2026-12-02
 
 ### 🐛 `get()` vuelve a devolver la fila tal cual si no puede crear el modelo

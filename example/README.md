@@ -15,7 +15,7 @@ Una aplicación de demostración tipo Trello construida con PHP y VersaORM para 
 
 ## 📋 Requisitos
 
-- PHP 8.1 o superior
+- PHP 8.4 o superior
 - MySQL 5.7+ / MariaDB 10.3+
 - Servidor web (Apache/Nginx)
 - Composer
