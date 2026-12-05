@@ -1,3 +1,9 @@
+## [2.4.2] - 2026-12-05
+
+### 🐛 Sin avisos de obsolescencia en PHP 8.5
+
+- Se quitan las llamadas a `ReflectionMethod::setAccessible()` y `ReflectionProperty::setAccessible()` (`QueryBuilder`, `BelongsToMany` y `HasStrongTyping`): no hacen nada desde PHP 8.1 y PHP 8.5 las declara obsoletas. Una aplicación cuyas pruebas convierten los avisos en excepciones fallaba en cada consulta del `QueryBuilder`.
+
 ## [2.4.1] - 2026-12-03
 
 Igual a 2.4.0, que no llegó a Packagist: su `composer.json` seguía diciendo `"version": "2.3.1"` y Packagist descarta un tag que no coincide con ese campo. Usar 2.4.1.

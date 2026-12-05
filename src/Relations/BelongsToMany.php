@@ -75,7 +75,6 @@ class BelongsToMany extends Relation
 
         $reflection = new \ReflectionClass($pivotQuery);
         $executeMethod = $reflection->getMethod('execute');
-        $executeMethod->setAccessible(true);
         $executeMethod->invoke($pivotQuery, 'insert', $data);
     }
 

@@ -104,7 +104,6 @@ trait HasStrongTyping
 
             if ($maybe === [] && method_exists($cls, 'definePropertyTypes')) {
                 $ref = new ReflectionMethod($cls, 'definePropertyTypes');
-                $ref->setAccessible(true);
                 $mResult = $ref->isStatic()
                     ? $ref->invoke(null)
                     : $ref->invoke((new \ReflectionClass($cls))->newInstanceWithoutConstructor());
@@ -115,7 +114,6 @@ trait HasStrongTyping
 
             if ($maybe === [] && property_exists($cls, 'casts')) {
                 $ref = new \ReflectionProperty($cls, 'casts');
-                $ref->setAccessible(true);
                 $val = $ref->isStatic()
                     ? $ref->getValue()
                     : $ref->getValue((new \ReflectionClass($cls))->newInstanceWithoutConstructor());

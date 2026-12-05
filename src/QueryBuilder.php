@@ -2577,7 +2577,6 @@ class QueryBuilder
         // Usar el método execute estándar para que incluya la configuración
         $reflection = new ReflectionClass($this->orm);
         $executeMethod = $reflection->getMethod('execute');
-        $executeMethod->setAccessible(true);
 
         return $executeMethod->invoke($this->orm, 'explain_plan', $params);
     }
@@ -4320,7 +4319,6 @@ class QueryBuilder
         // Ejecutar usando reflexión para acceder al método execute privado
         $reflection = new ReflectionClass($this->orm);
         $executeMethod = $reflection->getMethod('execute');
-        $executeMethod->setAccessible(true);
 
         $result = $executeMethod->invoke($this->orm, 'query_plan', $params);
 
@@ -4541,7 +4539,6 @@ class QueryBuilder
         // Usar reflexión para acceder al método execute de VersaORM
         $reflection = new ReflectionClass($this->orm);
         $executeMethod = $reflection->getMethod('execute');
-        $executeMethod->setAccessible(true);
 
         // Las operaciones avanzadas van como acción 'advanced_sql'
         $result = $executeMethod->invoke($this->orm, 'advanced_sql', $params);
